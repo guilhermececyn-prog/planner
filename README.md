@@ -15,7 +15,7 @@ Os dados ficam salvos no próprio aparelho (offline) e podem ser sincronizados e
 1. Instale o [Node.js](https://nodejs.org) (versão 18 ou mais nova).
 2. Dê dois cliques em **iniciar-agente.bat**. Ele abre `http://localhost:7799`.
 3. No Edge/Chrome: menu → **Instalar Planner**. Abra o app instalado, arraste a janela para a terceira tela e entre em **Painel** (botão de tela cheia no topo).
-4. **Para o agente subir sozinho com o Windows** (sem janela): dê dois cliques em `instalar-inicio-automatico.bat`. Ele cria um atalho na pasta Inicializar e já liga o agente. Para desfazer, use `remover-inicio-automatico.bat`. Se mover a pasta, rode o instalador de novo. Erros do agente ficam em `agent/agent.log`.
+4. **Botão para ligar o agente pelo app** (em vez de iniciar com o Windows): dê dois cliques em `instalar-botao-agente.bat` (uma vez). Ele registra o endereço `planner-agente://` e remove o início automático antigo, se existir. Depois, o botão **Iniciar agente** (Hoje, Seu PC, Painel e Ajustes, só no Windows) liga o agente sem janela. Na primeira vez o navegador pergunta se pode abrir o Planner Agente: marque para sempre permitir. Para desfazer, use `remover-botao-agente.bat`. Se mover a pasta, rode o instalador de novo. Erros ficam em `agent/agent.log`.
 
 O agente (`agent/agent.js`, sem dependências) envia CPU por thread, RAM, discos e GPU NVIDIA (via `nvidia-smi`) a cada segundo. Ele escuta só em `127.0.0.1`. Para liberar na rede local use `set HOST=0.0.0.0` antes de rodar.
 

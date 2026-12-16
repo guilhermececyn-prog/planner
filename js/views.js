@@ -6,6 +6,8 @@ import {
 import * as focus from './focus.js';
 import * as music from './music.js';
 import { mon, restartMonitor } from './monitor.js';
+const isWin = /Windows/i.test(navigator.userAgent);
+const agentBtn = (cls = 'btn') => isWin ? `<button class="${cls}" data-act="agentStart">Iniciar agente</button>` : '';
 import { renderSyncCard } from './sync.js';
 import { feedCard } from './feed.js';
 import { allEvents, ext, mirror, removeRemote, patchExt, renderOutlookCard } from './outlook.js';
@@ -101,6 +103,7 @@ export function viewToday() {
       ${inbox.length ? `<h4>Inbox</h4><div class="list">${inbox.map(t => taskItem(t)).join('')}</div>` : ''}</section>
     <section class="card glass"><h3>Hábitos de hoje</h3><div class="hab-row">${habitRings}</div></section>
     <section class="card glass"><div class="card-head"><h3>Seu PC</h3><span class="muted" data-mon-status></span></div>
+      ${agentBtn('btn if-off')}
       <div class="mon-mini">${['cpu', 'mem', 'gpu'].map(m => `<div class="gauge"><div class="ring-wrap sm">${ringSvg(0, { attr: `data-mon-ring="${m}"`, color: m === 'mem' ? '#bf5af2' : m === 'gpu' ? '#30d158' : 'var(--accent)' })}<b data-mon="${m}">—</b></div><small>${m === 'mem' ? 'RAM' : m.toUpperCase()}</small></div>`).join('')}</div>
       <canvas class="spark" data-spark="cpu"></canvas></section>
     <section class="card glass"><h3>Diário</h3><input class="plain" data-day="journal" data-k="${k}" value="${esc(day.journal)}" placeholder="Uma linha sobre o seu dia…"><div class="moods">${moods}</div></section>
@@ -393,6 +396,7 @@ export function viewReview() {
 export function viewSystem() {
   return `<header class="page-head"><div><p class="eyebrow" data-mon-status>Agente offline</p><h1>Seu PC</h1></div><span class="dot" data-mon-dot></span></header>
   <div class="off-card card glass if-off"><h3>${ic('system', 20)} Conecte o agente</h3><p>O navegador não consegue ler o processamento do PC sozinho. Rode o agente no Windows (um arquivo, sem instalar nada além do Node.js):</p>
+    ${isWin ? `<p>Toque para ligar o agente no PC:</p><div class="row gap">${agentBtn('btn primary')}</div><p class="muted">Na primeira vez, rode <b>instalar-botao-agente.bat</b> (uma vez) e permita a abertura do Planner Agente no navegador.</p>` : ''}
     <pre>node agent\\agent.js</pre><p class="muted">Ou dê dois cliques em <b>iniciar-agente.bat</b>. Depois abra <b>http://localhost:7799</b>. O endereço pode ser ajustado em Ajustes.</p></div>
   <div class="grid sys">
     <section class="card glass big-gauge"><div class="card-head"><h3>Processador</h3><span class="muted" data-mon="cputxt"></span></div><div class="g-row"><div class="ring-wrap lg">${ringSvg(0, { attr: 'data-mon-ring="cpu"', w: 8 })}<b data-mon="cpu">—</b></div><canvas class="spark tall" data-spark="cpu"></canvas></div><div class="cores" data-cores></div></section>
@@ -411,7 +415,7 @@ export function viewPanel() {
   const hb = state.habits.map(h => `<button class="hab-mini ${h.log[k] ? 'on' : ''}" data-act="toggleHabit" data-id="${h.id}" data-k="${k}" style="--c:${h.color}"><span class="em">${esc(h.emoji || '•')}</span></button>`).join('');
   return `<div class="panel">
     <header class="p-top"><div><div class="p-clock" data-clock>${pad(now.getHours())}:${pad(now.getMinutes())}</div><div class="p-date">${cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' }))}</div></div>
-      <div class="row gap"><span class="pill"><i class="dot" data-mon-dot></i> <span data-mon-status>Agente offline</span></span><button class="icon-btn glass" data-act="themeNext" aria-label="Trocar tema">${ic('settings', 18)}</button><button class="icon-btn glass" data-act="panelFull" aria-label="Tela cheia">${ic('expand', 18)}</button><button class="icon-btn glass" data-act="go" data-view="today" aria-label="Sair do painel">${ic('close', 18)}</button></div></header>
+      <div class="row gap"><span class="pill"><i class="dot" data-mon-dot></i> <span data-mon-status>Agente offline</span></span>${agentBtn('btn if-off')}<button class="icon-btn glass" data-act="themeNext" aria-label="Trocar tema">${ic('settings', 18)}</button><button class="icon-btn glass" data-act="panelFull" aria-label="Tela cheia">${ic('expand', 18)}</button><button class="icon-btn glass" data-act="go" data-view="today" aria-label="Sair do painel">${ic('close', 18)}</button></div></header>
     <section class="card glass p-sys">${[['cpu', 'CPU', 'var(--accent)'], ['mem', 'RAM', '#bf5af2'], ['gpu', 'GPU', '#30d158']].map(([m, l, c]) => `<div class="p-gauge"><div class="ring-wrap lg">${ringSvg(0, { attr: `data-mon-ring="${m}"`, color: c, w: 8 })}<b data-mon="${m}">—</b></div><div class="grow"><h4>${l}</h4><small class="muted" data-mon="${m === 'cpu' ? 'cputxt' : m === 'mem' ? 'memtxt' : 'gputxt'}"></small><canvas class="spark" data-spark="${m}"></canvas></div></div>`).join('')}</section>
     <section class="card glass p-music">${music.hasTrack() ? music.nowHtml('panel') : `<div class="empty-state">${ic('music', 40)}<p>Nada tocando</p><button class="btn" data-act="go" data-view="music">Abrir biblioteca</button></div>`}</section>
     <section class="card glass p-day"><div class="card-head"><h3>Hoje</h3><div class="row gap-s">${hb}</div></div>
@@ -449,7 +453,7 @@ export function viewSettings() {
       <label class="field"><span>URL</span><input data-setting="outlookUrl" value="${esc(s.outlookUrl || '')}" placeholder="https://claude.ai/artifact/9qWg6jh6qkdeqQQFRffTnS"></label></section>
     <section class="card glass"><h3>Agente do PC</h3><p class="muted">Endereço do agente que envia CPU/RAM/GPU. Deixe vazio para usar o padrão (localhost:7799).</p>
       <label class="field"><span>URL do agente</span><input data-setting="agentUrl" value="${esc(s.agentUrl)}" placeholder="http://localhost:7799"></label>
-      <div class="row gap"><button class="btn" data-act="agentReconnect">Reconectar</button><span class="muted" data-mon-status></span></div></section>
+      <div class="row gap">${agentBtn()}<button class="btn" data-act="agentReconnect">Reconectar</button><span class="muted" data-mon-status></span></div></section>
     <section class="card glass"><h3>Dados</h3><p class="muted">Tudo fica salvo neste aparelho. Faça um backup para levar ao outro dispositivo ou guardar. A sincronização em nuvem entra numa próxima etapa.</p>
       <div class="row gap wrap"><button class="btn" data-act="exportData">Exportar backup</button><label class="btn">Importar<input type="file" accept="application/json,.json" data-import hidden></label><button class="btn danger" data-act="resetAll">Apagar tudo</button></div></section>
     <section class="card glass"><h3>Instalar como app</h3><p><b>iPhone / iPad:</b> abra no Safari → botão Compartilhar → <i>Adicionar à Tela de Início</i>.</p><p><b>Windows:</b> abra no Edge ou no Chrome → menu → <i>Instalar Planner</i> (ou o ícone de instalar na barra de endereço).</p></section>
@@ -466,6 +470,13 @@ actions.setAccent = el => { commit(s => { s.settings.accent = el.dataset.v; }, {
 actions.setScale = el => { const v = el.dataset.v; commit(s => { s.settings.uiScale = v === 'auto' ? 'auto' : Number(v); }, { render: false }); applyScale(); commit(() => {}); };
 actions.setAnim = el => { commit(s => { s.settings.anim = el.dataset.v === '1'; }, { render: false }); applyTheme(); commit(() => {}); };
 actions.agentReconnect = () => restartMonitor();
+actions.agentStart = () => {
+  if (mon.ok) return toast('O agente já está ligado.');
+  const a = document.createElement('a'); a.href = 'planner-agente://iniciar'; document.body.append(a); a.click(); a.remove();
+  toast('Iniciando o agente…');
+  [1500, 3500, 6000, 9000].forEach(t => setTimeout(() => { if (!mon.ok) restartMonitor(); }, t));
+  setTimeout(() => toast(mon.ok ? 'Agente ligado.' : 'Não conectou. Rode instalar-botao-agente.bat uma vez e permita a abertura no navegador.'), 10500);
+};
 actions.exportData = () => exportData();
 actions.resetAll = async () => {
   if (!(await confirmSheet('Apagar todos os dados deste aparelho?', 'Apagar tudo'))) return;

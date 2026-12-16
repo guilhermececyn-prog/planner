@@ -6,4 +6,4 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-wscript.exe "%~dp0agent\instalar.vbs"
+wscript.exe "%~dp0agent\instalar-botao.vbs"
