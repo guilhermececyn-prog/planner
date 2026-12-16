@@ -121,6 +121,8 @@ async function ensureToken() {
   catch (e) { if (e.offline) throw e; cfg.session = null; persistCfg(); onStructure(); throw new Error('Sessão expirada. Entre de novo em Ajustes.'); }
 }
 
+export async function feedApi(path, opts) { await ensureToken(); return api(path, opts); }
+
 /* ---------- sincronização ---------- */
 export async function sync() {
   if (!configured() || !signedIn()) return;

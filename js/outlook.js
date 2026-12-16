@@ -14,9 +14,10 @@ export let ext = read(EKEY) || [];
 let rerender = () => {}, busy = false, status = '';
 
 export const connected = () => !!(cfg.clientId && cfg.refresh);
+export const feedEv = [];
 export const allEvents = () => {
   const mine = new Set(state.events.map(e => e.ol).filter(Boolean));
-  return state.events.concat(ext.filter(x => !mine.has(x.olId)));
+  return state.events.concat(ext.filter(x => !mine.has(x.olId)), feedEv);
 };
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const setStatus = s => { status = s; document.querySelectorAll('[data-ol-status]').forEach(e => { e.textContent = s; }); };

@@ -7,6 +7,7 @@ import { applyTheme, applyScale } from './themes.js';
 import { initSync, readCfgFrom } from './sync.js';
 import { toast } from './core.js';
 import { initOutlook } from './outlook.js';
+import { initFeed } from './feed.js';
 
 const VIEWS = {
   today: { label: 'Hoje', icon: 'sun', render: V.viewToday },
@@ -172,6 +173,7 @@ if (location.hash.startsWith('#cfg=') && readCfgFrom(location.hash)) {
 }
 initSync({ structure: () => commit(() => {}) });
 initOutlook(() => render());
+initFeed(() => render());
 music.initMusic(onMusicUi);
 startMonitor();
 route();

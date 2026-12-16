@@ -7,6 +7,7 @@ import * as focus from './focus.js';
 import * as music from './music.js';
 import { mon, restartMonitor } from './monitor.js';
 import { renderSyncCard } from './sync.js';
+import { feedCard } from './feed.js';
 import { allEvents, ext, mirror, removeRemote, patchExt, renderOutlookCard } from './outlook.js';
 import { THEMES, ACCENTS, SCALES, themeById, resolveTheme, applyTheme, applyScale, computeScale } from './themes.js';
 
@@ -91,6 +92,7 @@ export function viewToday() {
     const live = toMin(e.start) <= nowMin && nowMin < toMin(e.end);
     return `<div class="item ev ${live ? 'live' : ''}" data-act="editEvent" data-id="${e.id}" style="--c:${e.color}"><i class="bar-c"></i><div class="grow"><div class="t">${esc(e.title)}</div><div class="meta">${e.start} – ${e.end}${live ? ' · agora' : ''}</div></div></div>`;
   }).join('') || '<p class="muted pad">Nada agendado. Dia livre.</p>'}</div></section>
+    ${feedCard()}
     <section class="card glass"><h3>Agenda Outlook</h3><p class="muted">Seus compromissos do Outlook/Teams: próximo evento, horários livres e horas em reunião.</p>
       <a class="btn primary" href="${esc(state.settings.outlookUrl || 'https://claude.ai/artifact/9qWg6jh6qkdeqQQFRffTnS')}" target="_blank" rel="noopener">Abrir agenda Outlook</a></section>
     <section class="card glass span2"><div class="card-head"><h3>Tarefas de hoje</h3><button class="icon-btn" data-act="newTask" aria-label="Nova tarefa">${ic('plus', 18)}</button></div>
@@ -135,6 +137,7 @@ actions.newEvent = el => {
   eventSheet({ title: '', date: el?.dataset?.date || todayKey(), start, end: fromMin(toMin(start) + 60), color: COLORS[0] });
 };
 function extSheet(x) {
+  if (x.feed) { openSheet({ title: x.title, body: `<p>${x.date} · ${x.start}–${x.end}</p>${x.loc ? `<p class="muted">${esc(x.loc)}</p>` : ''}<p class="muted">Evento do Outlook trazido pelo Claude. Para mudar, edite no Outlook.</p>` }); return; }
   const safe = u => typeof u === 'string' && u.startsWith('https://');
   openSheet({
     title: 'Evento do Outlook', values: x,
@@ -186,7 +189,7 @@ export function mountWeek() {
   const sc = $('.wk-scroll');
   const col0 = $('.wk-col'), pxh = col0 ? col0.offsetHeight / (H1 - H0) : HH;
   if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollTop = Math.max(0, ((Math.min(new Date().getHours(), 20) - 1) - H0) * pxh); }
-  $$('.wk-ev').forEach(el => { if (el.dataset.ext) el.addEventListener('click', () => { const x = ext.find(v => v.id === el.dataset.id); if (x) extSheet(x); }); else el.addEventListener('pointerdown', onEvDown); });
+  $$('.wk-ev').forEach(el => { if (el.dataset.ext) el.addEventListener('click', () => { const x = allEvents().find(v => v.id === el.dataset.id); if (x) extSheet(x); }); else el.addEventListener('pointerdown', onEvDown); });
 }
 function onEvDown(e) {
   const el = e.currentTarget, id = el.dataset.id, ev = state.events.find(x => x.id === id);
