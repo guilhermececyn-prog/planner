@@ -7,6 +7,7 @@ import * as focus from './focus.js';
 import * as music from './music.js';
 import { mon, restartMonitor } from './monitor.js';
 import { renderSyncCard } from './sync.js';
+import { allEvents, ext, mirror, removeRemote, patchExt, renderOutlookCard } from './outlook.js';
 import { THEMES, ACCENTS, SCALES, themeById, resolveTheme, applyTheme, applyScale, computeScale } from './themes.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -68,7 +69,7 @@ export function viewToday() {
   const tasks = openTasks().filter(t => t.due && t.due <= k).sort(sortTasks);
   const inbox = openTasks().filter(t => !t.due).sort(sortTasks).slice(0, 5);
   const doneToday = state.tasks.filter(t => t.done && dkey(new Date(t.doneAt)) === k).length;
-  const evs = state.events.filter(e => e.date === k).sort((a, b) => a.start.localeCompare(b.start));
+  const evs = allEvents().filter(e => e.date === k).sort((a, b) => a.start.localeCompare(b.start));
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const st = focus.todayStats();
   const habitRings = state.habits.map(hb => {
@@ -111,7 +112,7 @@ actions.timerToggle = () => focus.toggle();
 const HH = 52, H0 = 6, H1 = 24;
 const rem = px => (px / 16) + 'rem';
 function eventSheet(e) {
-  const isNew = !e.id;
+  const isNew = !e.id, newId = isNew ? uid() : e.id;
   openSheet({
     title: isNew ? 'Novo evento' : 'Editar evento', values: e,
     fields: [
@@ -121,19 +122,32 @@ function eventSheet(e) {
       { name: 'end', label: 'Fim', type: 'time', half: true, required: true },
       { name: 'color', label: 'Cor', type: 'color' },
     ],
-    onSubmit: d => commit(s => {
+    onSubmit: d => { commit(s => {
       let end = d.end; if (toMin(end) <= toMin(d.start)) end = fromMin(Math.min(1439, toMin(d.start) + 30));
       const v = { title: d.title.trim(), date: d.date, start: d.start, end, color: d.color };
-      if (isNew) s.events.push({ id: uid(), ...v }); else Object.assign(s.events.find(x => x.id === e.id), v);
-    }),
-    onDelete: isNew ? null : () => commit(s => { s.events = s.events.filter(x => x.id !== e.id); }),
+      if (isNew) s.events.push({ id: newId, ...v }); else Object.assign(s.events.find(x => x.id === e.id), v);
+    }); mirror(newId); },
+    onDelete: isNew ? null : () => { const ol = e.ol; commit(s => { s.events = s.events.filter(x => x.id !== e.id); }); removeRemote(ol); },
   });
 }
 actions.newEvent = el => {
   const start = el?.dataset?.start || fromMin(Math.max(toMin(`${new Date().getHours() + 1}:00`), 6 * 60));
   eventSheet({ title: '', date: el?.dataset?.date || todayKey(), start, end: fromMin(toMin(start) + 60), color: COLORS[0] });
 };
-actions.editEvent = el => { const e = state.events.find(x => x.id === el.dataset.id); if (e) eventSheet(e); };
+function extSheet(x) {
+  const safe = u => typeof u === 'string' && u.startsWith('https://');
+  openSheet({
+    title: 'Evento do Outlook', values: x,
+    fields: [
+      { name: 'title', label: 'Título', required: true }, { name: 'date', label: 'Dia', type: 'date', required: true },
+      { name: 'start', label: 'Início', type: 'time', half: true, required: true }, { name: 'end', label: 'Fim', type: 'time', half: true, required: true },
+    ],
+    body: `<div class="row gap wrap">${safe(x.join) ? `<a class="btn primary" href="${esc(x.join)}" target="_blank" rel="noopener">Entrar no Teams</a>` : ''}${safe(x.link) ? `<a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener">Abrir no Outlook</a>` : ''}</div>`,
+    onSubmit: d => { const end = toMin(d.end) <= toMin(d.start) ? fromMin(Math.min(1439, toMin(d.start) + 30)) : d.end; patchExt(x, { title: d.title.trim(), date: d.date, start: d.start, end }); },
+    onDelete: async () => { if (await confirmSheet('Excluir do Outlook? Convidados serão avisados.', 'Excluir')) removeRemote(x.olId); },
+  });
+}
+actions.editEvent = el => { const e = allEvents().find(x => x.id === el.dataset.id); if (!e) return; if (e.ext) extSheet(e); else eventSheet(e); };
 actions.weekPrev = () => { ui.weekOff--; commit(() => {}); };
 actions.weekNext = () => { ui.weekOff++; commit(() => {}); };
 actions.weekToday = () => { ui.weekOff = 0; commit(() => {}); };
@@ -149,13 +163,13 @@ export function viewWeek() {
   const days = [...Array(7)].map((_, i) => addDays(mon0, i));
   const hours = [...Array(H1 - H0)].map((_, i) => `<div class="wk-h" style="height:${rem(HH)}"><span>${pad(H0 + i)}:00</span></div>`).join('');
   const cols = days.map(d => {
-    const key = dkey(d), evs = state.events.filter(e => e.date === key);
+    const key = dkey(d), evs = allEvents().filter(e => e.date === key);
     const dueT = openTasks().filter(t => t.due === key);
     const nowLine = key === k && now.getHours() >= H0 ? `<i class="wk-now" style="top:${rem(((now.getHours() * 60 + now.getMinutes()) / 60 - H0) * HH)}"></i>` : '';
     return `<div class="wk-col ${key === k ? 'today' : ''}" data-act="wkSlot" data-date="${key}" style="height:${rem((H1 - H0) * HH)}">
       ${evs.map(e => {
       const top = (toMin(e.start) / 60 - H0) * HH, hgt = Math.max(24, (toMin(e.end) - toMin(e.start)) / 60 * HH - 2);
-      return `<div class="wk-ev" data-id="${e.id}" style="top:${rem(top)};height:${rem(hgt)};--c:${e.color}"><b>${esc(e.title)}</b><small>${e.start}–${e.end}</small><i class="rs"></i></div>`;
+      return `<div class="wk-ev" data-id="${e.id}"${e.ext ? ' data-ext="1"' : ''} style="top:${rem(top)};height:${rem(hgt)};--c:${e.color}"><b>${esc(e.title)}</b><small>${e.start}–${e.end}</small>${e.ext ? '' : '<i class="rs"></i>'}</div>`;
     }).join('')}${nowLine}</div>`;
   }).join('');
   const heads = days.map(d => {
@@ -172,7 +186,7 @@ export function mountWeek() {
   const sc = $('.wk-scroll');
   const col0 = $('.wk-col'), pxh = col0 ? col0.offsetHeight / (H1 - H0) : HH;
   if (sc && !sc.dataset.set) { sc.dataset.set = 1; sc.scrollTop = Math.max(0, ((Math.min(new Date().getHours(), 20) - 1) - H0) * pxh); }
-  $$('.wk-ev').forEach(el => el.addEventListener('pointerdown', onEvDown));
+  $$('.wk-ev').forEach(el => { if (el.dataset.ext) el.addEventListener('click', () => { const x = ext.find(v => v.id === el.dataset.id); if (x) extSheet(x); }); else el.addEventListener('pointerdown', onEvDown); });
 }
 function onEvDown(e) {
   const el = e.currentTarget, id = el.dataset.id, ev = state.events.find(x => x.id === id);
@@ -200,6 +214,7 @@ function onEvDown(e) {
       if (resize) t.end = fromMin(clamp(toMin(t.end) + dMin, toMin(t.start) + 15, 1439));
       else { const ns = clamp(toMin(t.start) + dMin, 0, 1440 - dur); t.start = fromMin(ns); t.end = fromMin(ns + dur); t.date = cols[ci].dataset.date; }
     });
+    mirror(id);
   };
   el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
@@ -361,7 +376,7 @@ export function viewReview() {
   const done = state.tasks.filter(t => t.done && inW(t.doneAt)).length;
   const habitPct = state.habits.length ? Math.round(state.habits.reduce((a, h) => { let n = 0; for (let i = 0; i < 7; i++) if (h.log[dkey(addDays(m0, i))]) n++; return a + Math.min(1, n / h.target); }, 0) / state.habits.length * 100) : 0;
   const fmin = state.focusLog.filter(x => { const d = fromKey(x.date); return d >= m0 && d < addDays(m0, 7); }).reduce((a, b) => a + b.min, 0);
-  const evs = state.events.filter(e => { const d = fromKey(e.date); return d >= m0 && d < addDays(m0, 7); }).length;
+  const evs = allEvents().filter(e => { const d = fromKey(e.date); return d >= m0 && d < addDays(m0, 7); }).length;
   const late = openTasks().filter(t => t.due && t.due < dkey()).length;
   const Q = [['wins', 'O que deu certo?', 'Vitórias e coisas das quais você se orgulha'], ['lessons', 'O que aprendi / o que travou?', 'Obstáculos, ajustes necessários'], ['next', 'Foco da próxima semana', 'As 3 coisas que mais importam']];
   return `<header class="page-head"><div><p class="eyebrow">Revisão semanal</p><h1>${fmt(m0, { day: 'numeric', month: 'short' }).replace('.', '')} – ${fmt(end, { day: 'numeric', month: 'short' }).replace('.', '')}</h1></div>
@@ -387,7 +402,7 @@ export function viewSystem() {
 /* =============== PAINEL (cockpit) =============== */
 export function viewPanel() {
   const now = new Date(), k = todayKey(), day = getDay(k);
-  const evs = state.events.filter(e => e.date === k && toMin(e.end) > now.getHours() * 60 + now.getMinutes()).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4);
+  const evs = allEvents().filter(e => e.date === k && toMin(e.end) > now.getHours() * 60 + now.getMinutes()).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4);
   const tasks = openTasks().filter(t => t.due && t.due <= k).sort(sortTasks).slice(0, 6);
   const prios = day.prios.filter(p => p.t);
   const hb = state.habits.map(h => `<button class="hab-mini ${h.log[k] ? 'on' : ''}" data-act="toggleHabit" data-id="${h.id}" data-k="${k}" style="--c:${h.color}"><span class="em">${esc(h.emoji || '•')}</span></button>`).join('');
@@ -421,6 +436,7 @@ export function viewSettings() {
       <h4>Cor de destaque</h4><div class="swatches"><button class="sw ${!s.accent ? 'on' : ''}" style="--c:${cur.accent}" data-act="setAccent" data-v="" aria-label="Padrão do tema" title="Padrão do tema"></button>${ACCENTS.map(c => `<button class="sw ${s.accent === c ? 'on' : ''}" style="--c:${c}" data-act="setAccent" data-v="${c}" aria-label="${c}"></button>`).join('')}<label class="sw custom ${s.accent && !ACCENTS.includes(s.accent) ? 'on' : ''}" title="Cor personalizada"><input type="color" data-accent-custom value="${/^#[0-9a-f]{6}$/i.test(accent) ? accent : '#0a84ff'}" aria-label="Cor personalizada"></label></div>
       <label class="field"><span>Seu nome</span><input data-setting="name" value="${esc(s.name)}" placeholder="Para a saudação"></label></section>
     ${renderSyncCard()}
+    ${renderOutlookCard()}
     <section class="card glass"><h3>Tamanho da interface</h3><p class="muted">No Automático, o app amplia sozinho em telas grandes (2K, 4K, OLED 3,5K) e continua nítido.</p>
       <div class="seg wrap">${SCALES.map(v => `<button class="${String(s.uiScale) === String(v) ? 'on' : ''}" data-act="setScale" data-v="${v}">${v === 'auto' ? 'Auto' : Math.round(v * 100) + '%'}</button>`).join('')}</div>
       <p class="muted scale-note">Agora: <b>${Math.round(eff * 100)}%</b> · janela ${innerWidth}×${innerHeight} (${(devicePixelRatio || 1).toFixed(2).replace(/\.?0+$/, '')}× de densidade)</p></section>

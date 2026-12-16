@@ -2,7 +2,7 @@
 const V = 'planner-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/main.js', 'js/themes.js', 'js/sync.js', 'js/core.js', 'js/views.js', 'js/music.js', 'js/monitor.js', 'js/focus.js',
+  'js/main.js', 'js/themes.js', 'js/sync.js', 'js/outlook.js', 'js/core.js', 'js/views.js', 'js/music.js', 'js/monitor.js', 'js/focus.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

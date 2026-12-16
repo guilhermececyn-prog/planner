@@ -6,6 +6,7 @@ import * as V from './views.js';
 import { applyTheme, applyScale } from './themes.js';
 import { initSync, readCfgFrom } from './sync.js';
 import { toast } from './core.js';
+import { initOutlook } from './outlook.js';
 
 const VIEWS = {
   today: { label: 'Hoje', icon: 'sun', render: V.viewToday },
@@ -170,6 +171,7 @@ if (location.hash.startsWith('#cfg=') && readCfgFrom(location.hash)) {
   setTimeout(() => toast('Projeto configurado. Entre com e-mail e senha em Ajustes.'), 900);
 }
 initSync({ structure: () => commit(() => {}) });
+initOutlook(() => render());
 music.initMusic(onMusicUi);
 startMonitor();
 route();
