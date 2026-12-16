@@ -1,5 +1,5 @@
 // Service worker: app offline. Rede primeiro (sempre pega a versão nova), cache como reserva.
-const V = 'planner-v3';
+const V = 'planner-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/main.js', 'js/themes.js', 'js/sync.js', 'js/core.js', 'js/views.js', 'js/music.js', 'js/monitor.js', 'js/focus.js',

@@ -90,6 +90,8 @@ export function viewToday() {
     const live = toMin(e.start) <= nowMin && nowMin < toMin(e.end);
     return `<div class="item ev ${live ? 'live' : ''}" data-act="editEvent" data-id="${e.id}" style="--c:${e.color}"><i class="bar-c"></i><div class="grow"><div class="t">${esc(e.title)}</div><div class="meta">${e.start} – ${e.end}${live ? ' · agora' : ''}</div></div></div>`;
   }).join('') || '<p class="muted pad">Nada agendado. Dia livre.</p>'}</div></section>
+    <section class="card glass"><h3>Agenda Outlook</h3><p class="muted">Seus compromissos do Outlook/Teams: próximo evento, horários livres e horas em reunião.</p>
+      <a class="btn primary" href="${esc(state.settings.outlookUrl || 'https://claude.ai/artifact/9qWg6jh6qkdeqQQFRffTnS')}" target="_blank" rel="noopener">Abrir agenda Outlook</a></section>
     <section class="card glass span2"><div class="card-head"><h3>Tarefas de hoje</h3><button class="icon-btn" data-act="newTask" aria-label="Nova tarefa">${ic('plus', 18)}</button></div>
       <input class="quick" data-enter="addTask" data-due="today" placeholder="Adicionar tarefa para hoje e dar Enter…">
       <div class="list">${tasks.map(t => taskItem(t)).join('') || '<p class="muted pad">Nenhuma tarefa para hoje.</p>'}</div>
@@ -424,6 +426,8 @@ export function viewSettings() {
       <p class="muted scale-note">Agora: <b>${Math.round(eff * 100)}%</b> · janela ${innerWidth}×${innerHeight} (${(devicePixelRatio || 1).toFixed(2).replace(/\.?0+$/, '')}× de densidade)</p></section>
     <section class="card glass"><h3>Efeitos</h3><div class="seg"><button class="${s.anim !== false ? 'on' : ''}" data-act="setAnim" data-v="1">Fundo animado</button><button class="${s.anim === false ? 'on' : ''}" data-act="setAnim" data-v="0">Fundo parado</button></div>
       <p class="muted">Fundo parado economiza bateria e GPU. O tema <b>OLED preto</b> apaga o fundo por completo, e no Painel a tela se desloca alguns pixels de tempos em tempos para poupar o OLED.</p></section>
+    <section class="card glass"><h3>Agenda Outlook</h3><p class="muted">Link da página Agenda Outlook (aberta dentro do Claude). Deixe vazio para usar o padrão.</p>
+      <label class="field"><span>URL</span><input data-setting="outlookUrl" value="${esc(s.outlookUrl || '')}" placeholder="https://claude.ai/artifact/9qWg6jh6qkdeqQQFRffTnS"></label></section>
     <section class="card glass"><h3>Agente do PC</h3><p class="muted">Endereço do agente que envia CPU/RAM/GPU. Deixe vazio para usar o padrão (localhost:7799).</p>
       <label class="field"><span>URL do agente</span><input data-setting="agentUrl" value="${esc(s.agentUrl)}" placeholder="http://localhost:7799"></label>
       <div class="row gap"><button class="btn" data-act="agentReconnect">Reconectar</button><span class="muted" data-mon-status></span></div></section>
