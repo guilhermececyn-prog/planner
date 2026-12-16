@@ -4,6 +4,8 @@ import * as music from './music.js';
 import { startMonitor, paintMonitor } from './monitor.js';
 import * as V from './views.js';
 import { applyTheme, applyScale } from './themes.js';
+import { initSync, readCfgFrom } from './sync.js';
+import { toast } from './core.js';
 
 const VIEWS = {
   today: { label: 'Hoje', icon: 'sun', render: V.viewToday },
@@ -163,6 +165,11 @@ setInterval(() => {
 /* ---------- Inicialização ---------- */
 applyScale();
 applyTheme();
+if (location.hash.startsWith('#cfg=') && readCfgFrom(location.hash)) {
+  history.replaceState(null, '', location.pathname + location.search + '#settings');
+  setTimeout(() => toast('Projeto configurado. Entre com e-mail e senha em Ajustes.'), 900);
+}
+initSync({ structure: () => commit(() => {}) });
 music.initMusic(onMusicUi);
 startMonitor();
 route();

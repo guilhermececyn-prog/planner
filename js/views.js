@@ -6,6 +6,7 @@ import {
 import * as focus from './focus.js';
 import * as music from './music.js';
 import { mon, restartMonitor } from './monitor.js';
+import { renderSyncCard } from './sync.js';
 import { THEMES, ACCENTS, SCALES, themeById, resolveTheme, applyTheme, applyScale, computeScale } from './themes.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -417,6 +418,7 @@ export function viewSettings() {
       ${THEMES.map(t => tile(t.id, t.name, t.pv, s.theme === t.id)).join('')}</div>
       <h4>Cor de destaque</h4><div class="swatches"><button class="sw ${!s.accent ? 'on' : ''}" style="--c:${cur.accent}" data-act="setAccent" data-v="" aria-label="Padrão do tema" title="Padrão do tema"></button>${ACCENTS.map(c => `<button class="sw ${s.accent === c ? 'on' : ''}" style="--c:${c}" data-act="setAccent" data-v="${c}" aria-label="${c}"></button>`).join('')}<label class="sw custom ${s.accent && !ACCENTS.includes(s.accent) ? 'on' : ''}" title="Cor personalizada"><input type="color" data-accent-custom value="${/^#[0-9a-f]{6}$/i.test(accent) ? accent : '#0a84ff'}" aria-label="Cor personalizada"></label></div>
       <label class="field"><span>Seu nome</span><input data-setting="name" value="${esc(s.name)}" placeholder="Para a saudação"></label></section>
+    ${renderSyncCard()}
     <section class="card glass"><h3>Tamanho da interface</h3><p class="muted">No Automático, o app amplia sozinho em telas grandes (2K, 4K, OLED 3,5K) e continua nítido.</p>
       <div class="seg wrap">${SCALES.map(v => `<button class="${String(s.uiScale) === String(v) ? 'on' : ''}" data-act="setScale" data-v="${v}">${v === 'auto' ? 'Auto' : Math.round(v * 100) + '%'}</button>`).join('')}</div>
       <p class="muted scale-note">Agora: <b>${Math.round(eff * 100)}%</b> · janela ${innerWidth}×${innerHeight} (${(devicePixelRatio || 1).toFixed(2).replace(/\.?0+$/, '')}× de densidade)</p></section>

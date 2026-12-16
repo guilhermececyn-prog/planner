@@ -8,7 +8,7 @@ Planner pessoal em PWA (visual "vidro líquido" do iOS 26). Roda no **iPhone/iPa
 
 **Telas grandes:** a interface é toda em unidades relativas e escala sozinha (Ajustes → Tamanho da interface: Auto, 100% a 250%). Em 4K sem escalonamento do Windows ela chega a 200% e continua nítida.
 
-Os dados ficam salvos no próprio aparelho (offline). Há backup em JSON nos Ajustes. A sincronização em nuvem foi deixada para depois: `hooks.afterSave` em `js/core.js` é o ponto onde ela se encaixa.
+Os dados ficam salvos no próprio aparelho (offline) e podem ser sincronizados entre aparelhos pelo Supabase (veja abaixo). Há também backup em JSON nos Ajustes.
 
 ## Windows (terceira tela)
 
@@ -37,6 +37,23 @@ js/core.js             estado local, sheets, ícones
 js/views.js            todas as telas
 js/music.js            player, pastas, tags, visualizador
 js/monitor.js          cliente do agente (CPU/RAM/GPU)
+js/sync.js             sincronização com o Supabase
+js/themes.js           temas e escala da interface
+supabase/schema.sql    tabela + regras de acesso (RLS)
 js/focus.js            timer Pomodoro
 agent/agent.js         agente do Windows
 ```
+
+## Sincronização entre PC e iPhone (Supabase, grátis)
+
+O app funciona sem nuvem. Para sincronizar, crie um projeto gratuito e ligue-o em Ajustes → Sincronização.
+
+1. Em [supabase.com](https://supabase.com), crie uma conta e um **New project** (região South America / São Paulo, se houver; guarde a senha do banco).
+2. No projeto: **SQL Editor** → cole o conteúdo de `supabase/schema.sql` → **Run**.
+3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email** (assim você entra logo após criar a conta).
+4. **Project Settings → API**: copie o **Project URL** e a chave **anon public**. Elas são públicas por desenho; quem protege os dados é a RLS do `schema.sql` e o seu login.
+5. No app (Ajustes → Sincronização): cole URL e chave → **Salvar projeto** → e-mail e senha → **Criar conta**.
+6. Depois de criar a sua conta, volte em **Authentication → Sign In / Providers** e desligue **Allow new users to sign up**, para ninguém mais criar contas no seu projeto.
+7. No iPhone: instale o app pela Tela de Início, abra-o, vá em Ajustes → Sincronização e cole o **link de configuração** (gerado no PC em "Link para outro aparelho") em "Usar link"; depois entre com o mesmo e-mail e senha. No iOS o app instalado tem armazenamento separado do Safari, por isso a configuração é feita dentro do app instalado.
+
+Como funciona: cada item (tarefa, evento, hábito, nota, meta, dia do diário, revisão, sessão de foco) é mesclado individualmente, e vence quem editou por último; exclusões também sincronizam. A sincronização roda ao editar, ao voltar para o app, ao ficar online e a cada minuto. Tema, escala, música e timer ficam por aparelho.
